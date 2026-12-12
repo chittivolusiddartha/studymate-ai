@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Deck {
+  id          String      @id @default(cuid())
+  topic       String
+  sourceNotes String      @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  flashcards  Flashcard[]
+}
+
+model Flashcard {
+  id             String      @id @default(cuid())
+  deckId         String
+  deck           Deck        @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  question       String      @db.Text
+  answer         String      @db.Text
+  mastered       Boolean     @default(false)
+  easeFactor     Float       @default(2.5)
+  interval       Int         @default(0)
+  repetitions    Int         @default(0)
+  nextReviewAt   DateTime    @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  reviewLogs     ReviewLog[]
+
+  @@index([deckId])
+  @@index([nextReviewAt])
+}
+
+model ReviewLog {
+  id          String    @id @default(cuid())
+  flashcardId String
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  rating      Int
+  reviewedAt  DateTime  @default(now())
+
+  @@index([flashcardId])
+  @@index([reviewedAt])
+}
